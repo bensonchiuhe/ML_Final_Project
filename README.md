@@ -4,13 +4,12 @@
 
 [![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)](https://www.python.org/)
 [![LightGBM](https://img.shields.io/badge/LightGBM-4.0+-green.svg)](https://lightgbm.readthedocs.io/)
-[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ---
 
 ## 📊 Project Overview
 
-This project demonstrates a **complete end-to-end machine learning pipeline** for cryptocurrency trading signal generation. Using 5 years of Bitcoin hourly data, I built a classification model that predicts whether BTC will move **Up**, **Down**, or stay **Flat** in the next 12 hours.
+This project demonstrates a **complete end-to-end machine learning pipeline** for cryptocurrency trading signal generation. Using 5 years of Bitcoin hourly data, We built a classification model that predicts whether BTC will move **Up**, **Down**, or stay **Flat** in the next 12 hours.
 
 ### 🎯 Key Results
 
@@ -279,6 +278,6 @@ weighted avg     0.68      0.69      0.61      6548
 |   hy3266   |   Hao Yang   |
 |   yc7994   | Yu-Chen Chiu |
 
-**Course**: [Course Name]  
-**Semester**: Fall/Spring 2024  
-**Institution**: [Your University]
+**Course**: Machine Learning 
+**Semester**: Fall 2025
+**Institution**: New York University
