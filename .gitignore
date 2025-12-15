@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+env/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# Data files (too large for GitHub)
+processed_data/
+models/
+*.npy
+*.pkl
+*.csv
+btc_usdt_*.csv
+
+# Plots and outputs
+*.png
+*.jpg
+*.pdf
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# MacOS
+.DS_Store
+
+# Project specific - keep only code, not data
+# The data can be regenerated using:
+# 1. uv run fetch_btc_data.py
+# 2. uv run prepare_data.py
+
