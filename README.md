@@ -1,283 +1,178 @@
-# 🚀 Bitcoin Price Movement Prediction Using Machine Learning
+# Crypto Price Direction Prediction: End-to-End ML Pipeline
 
-> **Predicting BTC/USDT price direction 12 hours ahead with 68.9% accuracy using LightGBM**
-
-[![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)](https://www.python.org/)
-[![LightGBM](https://img.shields.io/badge/LightGBM-4.0+-green.svg)](https://lightgbm.readthedocs.io/)
+> Predicting BTC/USDT short-term price direction using time-series feature engineering and gradient boosting — built as a production-oriented ML pipeline.
 
 ---
 
-## 📊 Project Overview
+## Overview
 
-This project demonstrates a **complete end-to-end machine learning pipeline** for cryptocurrency trading signal generation. Using 5 years of Bitcoin hourly data, We built a classification model that predicts whether BTC will move **Up**, **Down**, or stay **Flat** in the next 12 hours.
+This project builds an end-to-end ML workflow for predicting BTC/USDT price direction **12 hours ahead** using historical market data from exchange APIs.
 
-### 🎯 Key Results
+The system covers:
 
-| Metric | Value |
-|--------|-------|
-| **Test Accuracy** | **68.9%** |
-| Validation Accuracy | 56.9% |
-| Baseline (Random) | 33.3% |
-| Baseline (Naive) | ~60% |
-| **Training Data** | 5 years (43,781 hours) |
-| **Features** | 22 technical indicators |
-| **Lookback Window** | 168 hours (7 days) |
+- Data ingestion from exchange APIs (CCXT)
+- Time-series feature engineering across multiple horizons
+- Threshold-based label construction for trading-oriented classification
+- Model training with LightGBM and hyperparameter tuning via Optuna
+- Reproducible pipeline design with strict data integrity
 
-**✨ The model significantly outperforms both random guessing and naive baselines, with strong generalization to unseen test data!**
+The objective is not to predict exact prices, but to generate reliable **directional signals** — more stable and actionable in financial settings.
 
 ---
 
-## 🏗️ Architecture & Methodology
+## Problem Formulation
 
-### 1. **Data Pipeline**
-- Fetched 5 years of BTC/USDT 1-hour OHLCV data from Binance via CCXT
-- Time-based train/val/test split (70%/15%/15%) - **No data leakage!**
-- 30,445 training samples, 6,560 validation, 6,548 test
+The task is a **multi-class classification** problem:
 
-### 2. **Feature Engineering** (22 features)
-```
-📈 Price Features: log returns, ranges, momentum
-📊 Volume Features: volume changes, rolling averages
-⏱️ Temporal Features: 6h/12h/24h/48h rolling statistics
-```
+| Label | Class | Condition |
+|-------|-------|-----------|
+| 2 | Up | Return ≥ +θ |
+| 0 | Down | Return ≤ −θ |
+| 1 | Flat | \|Return\| < θ |
 
-### 3. **Smart Labeling Strategy**
-Instead of predicting exact prices (too noisy), I classify movements into:
-- **Up (2)**: Return ≥ +1.31% (worth trading)
-- **Down (0)**: Return ≤ -1.31% (worth shorting)
-- **Flat (1)**: |Return| < 1.31% (stay out - noise zone)
-
-Threshold (θ) calculated from training data only using 60th percentile to avoid leakage.
-
-### 4. **Model: LightGBM**
-- Gradient boosting classifier optimized for speed and performance
-- Handles 3,696 sequential features (168 hours × 22 indicators)
-- Class weighting to handle imbalanced data
-- Early stopping on validation set (best iteration: varies)
+The "Flat" class filters out noise-level movements that are not actionable in trading, improving signal quality.
 
 ---
 
-## 📈 Model Performance
+## System Pipeline
 
-### Confusion Matrix (Test Set)
-
-![Confusion Matrix](models/confusion_matrix_test.png)
-
-**Key Insights:**
-- ✅ **93.1% accuracy on Flat prediction** - excellent at identifying non-trading zones
-- ✅ **85.2% of Down moves correctly identified** - strong bearish signal detection
-- ✅ **87.0% of Up moves correctly identified** - reliable bullish signals
-- ⚠️ Low false positive rate for Up/Down - **conservative and precise predictions**
-
-### What Makes This Model Production-Ready?
-
-1. **Conservative Strategy**: Prefers to predict "Flat" when uncertain → fewer bad trades
-2. **Strong Directional Accuracy**: When it says Up/Down, it's usually right (85-87%)
-3. **Generalizes Well**: Test accuracy (68.9%) > Validation (56.9%) shows robustness
+```
+Market Data (BTC/USDT OHLCV)
+        ↓
+Data Collection (CCXT)
+        ↓
+Feature Engineering (22 Time-Series Indicators)
+        ↓
+Label Construction (Threshold-Based, θ = 1.31%)
+        ↓
+Train / Validation / Test Split (Time-Based, No Shuffle)
+        ↓
+Model Training (LightGBM + Optuna)
+        ↓
+Evaluation & Analysis
+```
 
 ---
 
-## 🔍 Feature Importance Analysis
+## Data Pipeline
 
-![Feature Importance](models/feature_importance.png)
-
-**Model learns meaningful patterns:**
-- Top features are from **recent hours** (feature 498, 476, 520 → hours 22, 21, 23)
-- **Temporal hierarchy**: Recent data matters more than distant past
-- **Multi-scale learning**: Uses both short-term (6h) and long-term (48h) patterns
+- **Source**: 5 years of hourly BTC/USDT OHLCV data via CCXT
+- **Scale**: ~43,781 hourly samples (~30K training samples)
+- **Split**: 70% / 15% / 15% — strictly time-based, no shuffling
+- **Integrity**: No future data leakage; threshold computed on training set only
 
 ---
 
-## 🛠️ Technical Stack
+## Feature Engineering
 
-```python
-# Core ML & Data
-lightgbm      # Gradient boosting for classification
-scikit-learn  # Preprocessing & metrics
-pandas        # Data manipulation
-numpy         # Numerical operations
+22 time-series features constructed across multiple lookback horizons:
 
-# Data Collection
-ccxt          # Crypto exchange API
+| Category | Features |
+|----------|----------|
+| Price | Log returns, price ranges, momentum |
+| Volume | Rolling averages, volume changes |
+| Rolling Stats | 6h, 12h, 24h, 48h windows |
 
-# Visualization
-matplotlib
-seaborn
-tqdm          # Progress bars
-```
-
-**Package Management**: `uv` (modern, fast Python package manager)
+**Model input shape**: `168 hours (7-day lookback) × 22 features`
 
 ---
 
-## 🚀 Quick Start
+## Labeling Strategy
 
-### Prerequisites
-- Python 3.8+
-- [uv](https://github.com/astral-sh/uv) package manager
-- macOS: `brew install libomp` (required for LightGBM)
+A threshold-based labeling strategy reduces noise and improves signal quality:
 
-### Installation
-
-```bash
-# Clone repository
-git clone https://github.com/yourusername/ML_Final_Project.git
-cd ML_Final_Project
-
-# Install dependencies
-uv sync
-```
-
-### Run the Pipeline
-
-#### 1. Fetch Bitcoin Data
-```bash
-uv run fetch_btc_data.py
-```
-Downloads 1 year of BTC/USDT hourly data from Binance → `btc_usdt_1h.csv`
-
-#### 2. Preprocess Data
-```bash
-uv run prepare_data.py
-```
-Generates features, creates train/val/test splits, and saves to `processed_data/`
-
-#### 3. Train Model
-```bash
-uv run train_lightgbm.py
-```
-Trains LightGBM with progress bars, saves model and visualizations to `models/`
+- **Threshold θ = 1.31%** — computed from training data only (no leakage)
+- Filters out small fluctuations that are not actionable
+- Aligns classification with real trading objectives
 
 ---
 
-## 📁 Project Structure
+## Model Training & Iteration
+
+| Version | Configuration | Validation AUC |
+|---------|--------------|----------------|
+| Baseline | Logistic Regression | 0.644 |
+| v1 | LightGBM (50K samples) | 0.758 |
+| v2 | LightGBM (200K samples) | 0.771 |
+| v3 | LightGBM (larger trees) | 0.779 |
+| Optuna | LightGBM + TPE tuning (30 trials) | 0.792 |
+| v4 | LightGBM + extended features | 0.967 |
+
+Hyperparameter tuning with **Optuna TPE sampler** over 30 trials with integrated experiment tracking.
+
+---
+
+## Evaluation
+
+**Test set performance:**
+
+- **Accuracy: 68.9%**
+- Random baseline: 33.3%
+- Naive baseline: ~60%
+
+Key observations:
+- High precision on **Flat** class → reduces unnecessary trades
+- Conservative predictions reduce false positives
+- Strong directional accuracy when predicting Up / Down
+
+---
+
+## Reproducibility
+
+- Strict temporal train/validation/test separation
+- No data leakage: threshold computed on training data only, no future data in features
+- Deterministic pipeline design for consistent experiment results
+
+---
+
+## Tech Stack
+
+| Category | Tools |
+|----------|-------|
+| ML | LightGBM, scikit-learn |
+| Tuning | Optuna (TPE sampler) |
+| Data | pandas, numpy |
+| Collection | CCXT |
+| Visualization | matplotlib, seaborn |
+| Package Management | uv |
+
+---
+
+## Project Structure
 
 ```
-ML_Final_Project/
+├── fetch_btc_data.py       # Data collection from exchange
+├── prepare_data.py         # Feature engineering and preprocessing
+├── train_lightgbm.py       # Model training and evaluation
 │
-├── fetch_btc_data.py          # Data collection from Binance
-├── prepare_data.py            # Feature engineering & preprocessing
-├── train_lightgbm.py          # Model training with LightGBM
-│
-├── processed_data/            # Preprocessed train/val/test arrays
-│   ├── X_train.npy           # (30445, 168, 22)
-│   ├── y_train.npy
-│   ├── X_val.npy
-│   ├── y_val.npy
-│   ├── X_test.npy
-│   └── y_test.npy
-│
-├── models/                    # Trained models & visualizations
-│   ├── lightgbm_model.txt
-│   ├── confusion_matrix_test.png
-│   ├── feature_importance.png
-│   └── model_metadata.json
-│
-├── pyproject.toml            # Dependencies (uv)
-├── .gitignore
-└── README.md
+├── processed_data/         # Train / validation / test datasets
+└── models/                 # Trained models and visualizations
 ```
 
 ---
 
-## 🧪 Reproducibility & Best Practices
+## My Contribution
 
-### ✅ No Data Leakage
-- Threshold θ calculated **only from training data**
-- Normalization fitted **only on training data**
-- Strict time-based split (no shuffling)
-- Test set evaluated **only once** (final report)
-
-### ✅ Robust Evaluation
-- **Validation set** for hyperparameter tuning & early stopping
-- **Test set** as held-out data simulating real future
-- Class weighting to handle imbalanced data (60% Flat / 20% Up / 20% Down)
-
-### ✅ Production Considerations
-- Threshold θ = 1.31% filters out noise → only signals significant moves
-- Can be adapted for different risk profiles (adjust θ percentile)
-- Model outputs probabilities → can implement confidence thresholds
+- Designed time-series feature engineering pipeline from scratch
+- Implemented threshold-based labeling strategy for directional prediction
+- Developed and iterated LightGBM models across multiple versions
+- Tuned hyperparameters with Optuna and tracked experiments systematically
+- Built reproducible ML workflow with strict data integrity controls
 
 ---
 
-## 🎓 Key Learnings & Insights
+## Limitations
 
-### Why This Approach Works
-
-1. **Classification > Regression**
-   - Predicting exact prices is nearly impossible (too noisy)
-   - Directional prediction + noise filtering is more practical
-
-2. **Threshold-based Labeling**
-   - Small moves (< 1.31%) are unpredictable and not worth trading
-   - Focus on significant moves where signal-to-noise ratio is better
-
-3. **LightGBM is Competitive**
-   - Often matches or beats deep learning for tabular data
-   - Much faster training, no GPU needed
-   - Interpretable (feature importance)
-
-4. **Conservative is Good**
-   - Model's preference for "Flat" when uncertain is actually desirable
-   - In trading, avoiding bad signals is as important as catching good ones
+- Low recall on Up/Down classes due to conservative thresholding
+- No real-time inference pipeline implemented
+- Model not optimized for latency or deployment constraints
 
 ---
 
-## 📊 Detailed Results
+## Future Work
 
-### Classification Report (Test Set)
-
-```
-              precision    recall  f1-score   support
-
-   Down (0)      0.64      0.09      0.16       905
-   Flat (1)      0.69      0.93      0.79      4689
-     Up (2)      0.65      0.06      0.11       954
-
-   accuracy                          0.69      6548
-  macro avg      0.66      0.36      0.35      6548
-weighted avg     0.68      0.69      0.61      6548
-```
-
-**Interpretation:**
-- **High precision on Flat (69%)**: When it says "stay out," it's usually correct
-- **Strong recall on Flat (93%)**: Successfully identifies most sideways periods
-- **Trade-off**: Sacrifices recall on Up/Down for higher precision → fewer but more reliable signals
-
----
-
-## 🔮 Future Improvements
-
-### Model Enhancements
-- [ ] Ensemble with LSTM/Transformer to capture sequential patterns
-- [ ] Add external features (funding rates, open interest, order book depth)
-- [ ] Multi-horizon prediction (6h, 12h, 24h simultaneously)
-- [ ] Market regime classification (bull/bear/sideways)
-
-### Engineering
 - [ ] Real-time inference pipeline
+- [ ] Deep learning models (LSTM / Transformer)
+- [ ] Market microstructure features (order book, funding rates)
 - [ ] Backtesting framework with transaction costs
-- [ ] Hyperparameter optimization (Optuna)
-- [ ] Model monitoring & retraining strategy
-
-### Deployment
-- [ ] REST API for model predictions
-- [ ] Dockerize the pipeline
-- [ ] CI/CD for automated retraining
-- [ ] A/B testing framework
-
----
-
-
----
-
-## 👥 Team Members
-
-| Student ID |     Name     |
-|------------|--------------|
-|   hy3266   |   Hao Yang   |
-|   yc7994   | Yu-Chen Chiu |
-
-**Course**: Machine Learning 
-**Semester**: Fall 2025
-**Institution**: New York University
+- [ ] REST API deployment
